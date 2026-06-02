@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Element Assessor — Business Description Quality Assessment</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f1117;
+      --surface:    #1a1d27;
+      --surface2:   #22263a;
+      --border:     #2e3350;
+      --accent:     #5b8af8;
+      --accent2:    #8b6cf7;
+      --green:      #3ecf6e;
+      --red:        #f05c6e;
+      --yellow:     #f5c842;
+      --text:       #e2e6f0;
+      --muted:      #8892aa;
+      --code-bg:    #141720;
+      --pass-bg:    rgba(62,207,110,0.08);
+      --fail-bg:    rgba(240,92,110,0.08);
+      --pass-border:rgba(62,207,110,0.3);
+      --fail-border:rgba(240,92,110,0.3);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { display: flex; min-height: 100vh; }
+
+    nav {
+      width: 260px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+    }
+
+    nav .nav-logo {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 24px;
+      display: block;
+    }
+
+    nav ul { list-style: none; }
+    nav ul li { margin-bottom: 2px; }
+    nav ul li a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: background .15s, color .15s;
+    }
+    nav ul li a:hover,
+    nav ul li a.active { background: var(--surface2); color: var(--text); }
+    nav .nav-section {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 18px 10px 6px;
+    }
+
+    main {
+      flex: 1;
+      max-width: 900px;
+      padding: 48px 48px 80px;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 48px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin: 28px 0 10px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Standards badges ── */
+    .standards { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 28px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent2);
+    }
+    .badge::before { content: "✦"; font-size: 9px; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; margin: 16px 0 24px; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead tr { background: var(--surface2); }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(91,138,248,.04); }
+    td code { font-size: 12px; }
+
+    /* ── Code blocks ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      margin: 12px 0 24px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    code {
+      font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+      font-size: 13px;
+      color: #b5c8ff;
+    }
+    pre code { color: var(--text); }
+
+    /* syntax colouring helpers */
+    .kw  { color: #c792ea; }
+    .st  { color: #c3e88d; }
+    .cm  { color: #546e7a; font-style: italic; }
+    .nm  { color: #82aaff; }
+    .op  { color: #89ddff; }
+    .nt  { color: #f07178; }
+    .nb  { color: #ffcb6b; }
+
+    /* ── Score cards ── */
+    .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 16px 0 28px; }
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .score-card .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .score-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+    .score-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .score-5 { background: rgba(62,207,110,.2); color: var(--green); }
+    .score-4 { background: rgba(91,138,248,.2); color: var(--accent); }
+    .score-3 { background: rgba(245,200,66,.2); color: var(--yellow); }
+    .score-2 { background: rgba(240,92,110,.15); color: var(--red); }
+    .score-1 { background: rgba(240,92,110,.25); color: var(--red); }
+
+    /* ── Output example box ── */
+    .output-box {
+      background: #0a0c12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.8;
+      margin: 12px 0 28px;
+      overflow-x: auto;
+    }
+    .out-header { color: #82aaff; }
+    .out-pass   { color: var(--green);  font-weight: 700; }
+    .out-fail   { color: var(--red);    font-weight: 700; }
+    .out-ok     { color: var(--green); }
+    .out-fx     { color: var(--red); }
+    .out-dim    { color: #ffcb6b; font-weight: 600; }
+    .out-label  { color: var(--muted); }
+    .out-text   { color: var(--text); }
+    .out-bar-fill { color: var(--accent); }
+    .out-bar-empty{ color: #2e3350; }
+    .out-sep    { color: var(--border); }
+    .out-sugg   { color: #c3e88d; }
+
+    /* ── JSON structure ── */
+    .json-field {
+      display: grid;
+      grid-template-columns: 200px 100px 1fr;
+      gap: 8px 16px;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .json-field:last-child { border-bottom: none; }
+    .json-field code { font-size: 12.5px; }
+    .type-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .type-int  { background: rgba(91,138,248,.15); color: var(--accent); }
+    .type-bool { background: rgba(139,108,247,.15); color: var(--accent2); }
+    .type-str  { background: rgba(62,207,110,.12); color: var(--green); }
+    .type-null { background: rgba(245,200,66,.12); color: var(--yellow); }
+
+    /* ── Pass / fail chips ── */
+    .chip {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+      letter-spacing: .04em;
+    }
+    .chip-pass { background: var(--pass-bg); border: 1px solid var(--pass-border); color: var(--green); }
+    .chip-fail { background: var(--fail-bg); border: 1px solid var(--fail-border); color: var(--red); }
+    .chip-req  { background: rgba(245,200,66,.1); border: 1px solid rgba(245,200,66,.3); color: var(--yellow); }
+    .chip-opt  { background: rgba(91,138,248,.1); border: 1px solid rgba(91,138,248,.3); color: var(--accent); }
+
+    /* ── Callout ── */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: rgba(91,138,248,.06);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0 24px;
+      font-size: 14px;
+    }
+    .callout.warn { border-color: var(--yellow); background: rgba(245,200,66,.06); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <!-- ── Sidebar navigation ── -->
+  <nav>
+    <span class="nav-logo">Element Assessor</span>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#standards">Standards</a></li>
+      <li><a href="#prerequisites">Prerequisites</a></li>
+      <div class="nav-section">Usage</div>
+      <li><a href="#arguments">Arguments</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <div class="nav-section">Reference</div>
+      <li><a href="#scoring">Scoring Rubric</a></li>
+      <li><a href="#json-output">JSON Output</a></li>
+      <li><a href="#console-output">Console Output</a></li>
+      <li><a href="#programmatic">Programmatic Use</a></li>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#errors">Error Handling</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── Main content ── -->
+  <main>
+
+    <!-- Header -->
+    <h1>Element Assessor</h1>
+    <p class="subtitle">
+      Business description quality assessment for individual data elements —<br>
+      powered by Claude <code>claude-opus-4-7</code> with adaptive thinking.
+    </p>
+
+    <!-- ── Overview ── -->
+    <section id="overview">
+      <h2>Overview</h2>
+      <p>
+        <code>element_assessor.py</code> is a single-element agentic workflow that evaluates the quality of
+        a data element's business description. Given a table name, physical column name, data type, and
+        current description, it calls the Claude API and returns a structured verdict across three
+        quality dimensions:
+      </p>
+      <div class="score-grid" style="grid-template-columns: repeat(3,1fr); margin-top:20px;">
+        <div class="score-card">
+          <div class="card-label">Accuracy</div>
+          <p style="font-size:13px;color:var(--muted);margin:0;">
+            Does the description correctly capture what the element stores and means in its business context?
+          </p>
+        </div>
+        <div class="score-card">
+          <div class="card-label">Completeness</div>
+          <p style="font-size:13px;color:var(--muted);margin:0;">
+            Does it tell a business user what the element is, why it exists, and how it is used?
+          </p>
+        </div>
+        <div class="score-card">
+          <div class="card-label">Comprehension</div>
+          <p style="font-size:13px;color:var(--muted);margin:0;">
+            Is it readable by a 14-year-old? Active voice, plain language, no unexplained acronyms?
+          </p>
+        </div>
+      </div>
+      <p>
+        For each dimension, the script returns a score (1–5), a one-sentence finding, and — when the
+        score falls below the pass threshold — a specific recommendation. If any dimension fails,
+        a fully compliant suggested description is also generated.
+      </p>
+    </section>
+
+    <!-- ── Standards ── -->
+    <section id="standards">
+      <h2>Standards Applied</h2>
+      <p>Every assessment is grounded in three international standards:</p>
+      <div class="standards">
+        <span class="badge">ISO 24495-1:2023 — Plain Language: Governing Principles &amp; Guidelines</span>
+        <span class="badge">ISO 24495-2 — Plain Language: Plain Legal Language</span>
+        <span class="badge">EU GDPR Articles 5 &amp; 12 — Transparency Principle</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Standard</th><th>Key Requirements Applied</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>ISO 24495-1:2023</strong></td>
+              <td>One idea per sentence; ≤ 25 words per sentence; active voice; concrete nouns; define all terms on first use</td>
+            </tr>
+            <tr>
+              <td><strong>ISO 24495-2</strong></td>
+              <td>No unexplained abbreviations; define terms inline; avoid passive voice; no unexplained legal or technical constructs</td>
+            </tr>
+            <tr>
+              <td><strong>EU GDPR Art. 5 &amp; 12</strong></td>
+              <td>9th-grade readability (age-14 benchmark); state who, what, when, and why; never use database-internal terms such as <code>FK</code>, <code>nullable</code>, <code>varchar</code>, or <code>PK</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Prerequisites ── -->
+    <section id="prerequisites">
+      <h2>Prerequisites</h2>
+      <p>Install the Anthropic SDK and set your API key:</p>
+      <pre><code><span class="cm"># Install dependency</span>
+pip install anthropic
+
+<span class="cm"># Set API key (PowerShell)</span>
+$env:ANTHROPIC_API_KEY = <span class="st">"sk-ant-..."</span>
+
+<span class="cm"># Set API key (bash / macOS / Linux)</span>
+export ANTHROPIC_API_KEY=<span class="st">"sk-ant-..."</span></code></pre>
+    </section>
+
+    <!-- ── Arguments ── -->
+    <section id="arguments">
+      <h2>Arguments</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Argument</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>--table</code></td>
+              <td><span class="chip chip-req">Required</span></td>
+              <td>Table or entity name — e.g. <code>PATIENT</code>, <code>ACCOUNT</code></td>
+            </tr>
+            <tr>
+              <td><code>--column</code></td>
+              <td><span class="chip chip-req">Required</span></td>
+              <td>Physical column name — e.g. <code>date_of_birth</code>, <code>account_id</code></td>
+            </tr>
+            <tr>
+              <td><code>--datatype</code></td>
+              <td><span class="chip chip-req">Required</span></td>
+              <td>Database data type — e.g. <code>DATE</code>, <code>INTEGER</code>, <code>"VARCHAR(100)"</code></td>
+            </tr>
+            <tr>
+              <td><code>--description</code></td>
+              <td><span class="chip chip-req">Required</span></td>
+              <td>Current business description. Use <code>""</code> to represent an empty description</td>
+            </tr>
+            <tr>
+              <td><code>--json</code></td>
+              <td><span class="chip chip-opt">Optional</span></td>
+              <td>Print raw JSON output instead of formatted console output. Useful for piping into other tools</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Examples ── -->
+    <section id="examples">
+      <h2>Examples</h2>
+
+      <h3>Good description — expect all-pass</h3>
+      <pre><code>python element_assessor.py `
+  --table PATIENT `
+  --column patient_id `
+  --datatype INTEGER `
+  --description <span class="st">"A unique number assigned to every patient when they are first registered. \
+It never changes and is used across all systems to link appointments, \
+test results, and medical records to the correct person."</span></code></pre>
+
+      <h3>Jargon-heavy description — expect failures</h3>
+      <pre><code>python element_assessor.py `
+  --table ACCOUNT `
+  --column currency_code `
+  --datatype <span class="st">"CHAR(3)"</span> `
+  --description <span class="st">"ISO 4217 CCY code"</span></code></pre>
+
+      <h3>Empty description — all dimensions fail</h3>
+      <pre><code>python element_assessor.py `
+  --table MEDICATION_ORDER `
+  --column dosage_amount `
+  --datatype <span class="st">"DECIMAL(10,3)"</span> `
+  --description <span class="st">""</span></code></pre>
+
+      <h3>Raw JSON output</h3>
+      <pre><code>python element_assessor.py `
+  --table DIAGNOSIS `
+  --column icd10_code `
+  --datatype <span class="st">"VARCHAR(10)"</span> `
+  --description <span class="st">"ICD-10 diag code"</span> `
+  --json</code></pre>
+
+      <h3>Pipe JSON result into a file</h3>
+      <pre><code>python element_assessor.py `
+  --table DIAGNOSIS --column icd10_code `
+  --datatype <span class="st">"VARCHAR(10)"</span> --description <span class="st">"ICD-10 diag code"</span> `
+  --json | Out-File -Encoding utf8 result.json</code></pre>
+    </section>
+
+    <!-- ── Scoring ── -->
+    <section id="scoring">
+      <h2>Scoring Rubric</h2>
+      <div class="callout">
+        A score of <strong>4 or 5</strong> is <span class="chip chip-pass">ACCEPTABLE</span>.
+        A score of <strong>1, 2, or 3</strong> is <span class="chip chip-fail">NEEDS IMPROVEMENT</span>
+        and triggers a targeted recommendation.
+      </div>
+
+      <div class="score-grid">
+        <!-- Accuracy -->
+        <div class="score-card">
+          <div class="card-label">Accuracy</div>
+          <div class="score-row"><span class="score-num score-5">5</span> Fully accurate — every statement is correct</div>
+          <div class="score-row"><span class="score-num score-4">4</span> Largely accurate — one minor imprecision</div>
+          <div class="score-row"><span class="score-num score-3">3</span> Partially accurate — material inaccuracies</div>
+          <div class="score-row"><span class="score-num score-2">2</span> Mostly inaccurate — contradicts true purpose</div>
+          <div class="score-row"><span class="score-num score-1">1</span> Wrong or absent</div>
+        </div>
+
+        <!-- Completeness -->
+        <div class="score-card">
+          <div class="card-label">Completeness</div>
+          <div class="score-row"><span class="score-num score-5">5</span> What, why, how &amp; business rules</div>
+          <div class="score-row"><span class="score-num score-4">4</span> Main purpose; one aspect missing</div>
+          <div class="score-row"><span class="score-num score-3">3</span> What only — no why or how</div>
+          <div class="score-row"><span class="score-num score-2">2</span> Label or type only</div>
+          <div class="score-row"><span class="score-num score-1">1</span> Empty or placeholder</div>
+        </div>
+
+        <!-- Comprehension -->
+        <div class="score-card">
+          <div class="card-label">Comprehension</div>
+          <div class="score-row"><span class="score-num score-5">5</span> Age-14 readable; active; ≤ 25 w/sentence</div>
+          <div class="score-row"><span class="score-num score-4">4</span> One domain term inferable from context</div>
+          <div class="score-row"><span class="score-num score-3">3</span> ≥ 2 unexplained terms or passive voice</div>
+          <div class="score-row"><span class="score-num score-2">2</span> Heavy jargon or DB-level language</div>
+          <div class="score-row"><span class="score-num score-1">1</span> Incomprehensible / abbreviation only</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── JSON Output ── -->
+    <section id="json-output">
+      <h2>JSON Output Structure</h2>
+      <p>
+        Returned by <code>assess_element()</code> and printed when <code>--json</code> is used.
+      </p>
+
+      <pre><code>{
+  <span class="nt">"accuracy"</span>: {
+    <span class="nt">"score"</span>:          <span class="nm">3</span>,
+    <span class="nt">"ok"</span>:             <span class="kw">false</span>,
+    <span class="nt">"finding"</span>:        <span class="st">"The description references ISO 4217 but gives no business context."</span>,
+    <span class="nt">"recommendation"</span>: <span class="st">"State what the code controls and when it is assigned."</span>
+  },
+  <span class="nt">"completeness"</span>: {
+    <span class="nt">"score"</span>:          <span class="nm">2</span>,
+    <span class="nt">"ok"</span>:             <span class="kw">false</span>,
+    <span class="nt">"finding"</span>:        <span class="st">"Label only — no explanation of purpose or usage."</span>,
+    <span class="nt">"recommendation"</span>: <span class="st">"Add what the code controls and when it is set."</span>
+  },
+  <span class="nt">"comprehension"</span>: {
+    <span class="nt">"score"</span>:          <span class="nm">1</span>,
+    <span class="nt">"ok"</span>:             <span class="kw">false</span>,
+    <span class="nt">"finding"</span>:        <span class="st">"ISO 4217 CCY code is unexplained — not readable by a 14-year-old."</span>,
+    <span class="nt">"recommendation"</span>: <span class="st">"Replace acronyms with plain language."</span>
+  },
+  <span class="nt">"overall_ok"</span>:           <span class="kw">false</span>,
+  <span class="nt">"suggested_description"</span>: <span class="st">"The three-letter code that identifies the currency used for this account, such as USD for US dollars or EUR for euros. It controls which currency the account balance and all transactions are recorded in."</span>
+}</code></pre>
+
+      <h3>Field Reference</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>accuracy.score</code></td>
+              <td><span class="type-tag type-int">Integer 1–5</span></td>
+              <td>Accuracy score against the rubric</td>
+            </tr>
+            <tr>
+              <td><code>accuracy.ok</code></td>
+              <td><span class="type-tag type-bool">Boolean</span></td>
+              <td><code>true</code> when score ≥ 4</td>
+            </tr>
+            <tr>
+              <td><code>accuracy.finding</code></td>
+              <td><span class="type-tag type-str">String</span></td>
+              <td>One sentence explaining the score</td>
+            </tr>
+            <tr>
+              <td><code>accuracy.recommendation</code></td>
+              <td><span class="type-tag type-null">String | null</span></td>
+              <td>Specific rewrite guidance; <code>null</code> when <code>ok</code> is <code>true</code></td>
+            </tr>
+            <tr>
+              <td><code>completeness.score</code></td>
+              <td><span class="type-tag type-int">Integer 1–5</span></td>
+              <td>Completeness score</td>
+            </tr>
+            <tr>
+              <td><code>completeness.ok</code></td>
+              <td><span class="type-tag type-bool">Boolean</span></td>
+              <td><code>true</code> when score ≥ 4</td>
+            </tr>
+            <tr>
+              <td><code>completeness.finding</code></td>
+              <td><span class="type-tag type-str">String</span></td>
+              <td>One sentence explaining the score</td>
+            </tr>
+            <tr>
+              <td><code>completeness.recommendation</code></td>
+              <td><span class="type-tag type-null">String | null</span></td>
+              <td>Rewrite guidance; <code>null</code> when <code>ok</code> is <code>true</code></td>
+            </tr>
+            <tr>
+              <td><code>comprehension.score</code></td>
+              <td><span class="type-tag type-int">Integer 1–5</span></td>
+              <td>Plain-language / standards-compliance score (ISO 24495-1:2023, ISO 24495-2, GDPR Art. 5 &amp; 12)</td>
+            </tr>
+            <tr>
+              <td><code>comprehension.ok</code></td>
+              <td><span class="type-tag type-bool">Boolean</span></td>
+              <td><code>true</code> when score ≥ 4</td>
+            </tr>
+            <tr>
+              <td><code>comprehension.finding</code></td>
+              <td><span class="type-tag type-str">String</span></td>
+              <td>One sentence explaining the score</td>
+            </tr>
+            <tr>
+              <td><code>comprehension.recommendation</code></td>
+              <td><span class="type-tag type-null">String | null</span></td>
+              <td>Rewrite guidance; <code>null</code> when <code>ok</code> is <code>true</code></td>
+            </tr>
+            <tr>
+              <td><code>overall_ok</code></td>
+              <td><span class="type-tag type-bool">Boolean</span></td>
+              <td><code>true</code> only when <strong>all three</strong> scores are ≥ 4</td>
+            </tr>
+            <tr>
+              <td><code>suggested_description</code></td>
+              <td><span class="type-tag type-null">String | null</span></td>
+              <td>A fully compliant 5/5/5 rewrite; <code>null</code> when <code>overall_ok</code> is <code>true</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Rules enforced on <code>suggested_description</code></h3>
+      <p>When present, the suggested description must:</p>
+      <ul style="padding-left:20px;line-height:2;font-size:14px;">
+        <li>Use at most <strong>3 sentences</strong></li>
+        <li>Contain <strong>≤ 25 words per sentence</strong></li>
+        <li>Use <strong>active voice</strong> throughout</li>
+        <li><strong>Define or avoid</strong> every acronym and domain term</li>
+        <li>
+          Never contain:
+          <code>foreign key</code>, <code>nullable</code>, <code>varchar</code>,
+          <code>primary key</code>, <code>schema</code>, <code>index</code>,
+          <code>PK</code>, <code>FK</code>, <code>normalise</code>, <code>data type</code>, <code>constraint</code>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ── Console Output ── -->
+    <section id="console-output">
+      <h2>Formatted Console Output</h2>
+      <p>Default output when <code>--json</code> is <em>not</em> used:</p>
+
+      <h3>Failing example — ACCOUNT.currency_code</h3>
+      <div class="output-box">
+<span class="out-label">  Element : </span><span class="out-header">ACCOUNT.currency_code</span><br>
+<span class="out-label">  Overall : </span><span class="out-fail">NEEDS IMPROVEMENT ✗</span><br>
+<span class="out-sep">  ────────────────────────────────────────────────────────</span><br>
+<br>
+<span class="out-dim">  ACCURACY       </span>  <span class="out-bar-fill">███</span><span class="out-bar-empty">░░</span> 3/5  [<span class="out-fx">FAIL</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">The description references ISO 4217 but gives no business context.</span><br>
+<span class="out-label">    Recommendation : </span><span class="out-text">State what the code controls and when it is assigned.</span><br>
+<br>
+<span class="out-dim">  COMPLETENESS   </span>  <span class="out-bar-fill">██</span><span class="out-bar-empty">░░░</span> 2/5  [<span class="out-fx">FAIL</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">Label only — no explanation of purpose or usage.</span><br>
+<span class="out-label">    Recommendation : </span><span class="out-text">Add what the code controls and when it is set.</span><br>
+<br>
+<span class="out-dim">  COMPREHENSION  </span>  <span class="out-bar-fill">█</span><span class="out-bar-empty">░░░░</span> 1/5  [<span class="out-fx">FAIL</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">"ISO 4217 CCY code" is an unexplained acronym string not readable by a 14-year-old.</span><br>
+<span class="out-label">    Recommendation : </span><span class="out-text">Replace acronyms with plain language.</span><br>
+<br>
+<span class="out-sep">  ────────────────────────────────────────────────────────</span><br>
+<span class="out-label">  SUGGESTED DESCRIPTION:</span><br>
+<span class="out-sugg">    The three-letter code that identifies the currency used for this account,<br>
+    such as USD for US dollars or EUR for euros. It controls which currency<br>
+    the account balance and all transactions are recorded in.</span>
+      </div>
+
+      <h3>Passing example — PATIENT.patient_id</h3>
+      <div class="output-box">
+<span class="out-label">  Element : </span><span class="out-header">PATIENT.patient_id</span><br>
+<span class="out-label">  Overall : </span><span class="out-pass">PASS ✓</span><br>
+<span class="out-sep">  ────────────────────────────────────────────────────────</span><br>
+<br>
+<span class="out-dim">  ACCURACY       </span>  <span class="out-bar-fill">█████</span> 5/5  [<span class="out-ok">OK</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">The description correctly captures the unique identifier role and its immutability.</span><br>
+<br>
+<span class="out-dim">  COMPLETENESS   </span>  <span class="out-bar-fill">█████</span> 5/5  [<span class="out-ok">OK</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">Explains what, why, and how the identifier is used across systems.</span><br>
+<br>
+<span class="out-dim">  COMPREHENSION  </span>  <span class="out-bar-fill">█████</span> 5/5  [<span class="out-ok">OK</span>]<br>
+<span class="out-label">    Finding        : </span><span class="out-text">Plain language; active voice; no jargon; readable by a 14-year-old.</span>
+      </div>
+    </section>
+
+    <!-- ── Programmatic ── -->
+    <section id="programmatic">
+      <h2>Programmatic Use</h2>
+      <p>
+        <code>assess_element()</code> can be imported directly from other Python scripts.
+        It returns the assessment dict and raises <code>json.JSONDecodeError</code> or
+        <code>anthropic.APIError</code> on failure.
+      </p>
+      <pre><code><span class="kw">from</span> element_assessor <span class="kw">import</span> assess_element
+
+result <span class="op">=</span> assess_element(
+    table_name<span class="op">=</span><span class="st">"PATIENT"</span>,
+    column_name<span class="op">=</span><span class="st">"date_of_birth"</span>,
+    data_type<span class="op">=</span><span class="st">"DATE"</span>,
+    business_description<span class="op">=</span><span class="st">"The patient's date of birth."</span>,
+)
+
+<span class="kw">if</span> result[<span class="st">"overall_ok"</span>]:
+    <span class="nb">print</span>(<span class="st">"Description is acceptable."</span>)
+<span class="kw">else</span>:
+    <span class="kw">for</span> dim <span class="kw">in</span> (<span class="st">"accuracy"</span>, <span class="st">"completeness"</span>, <span class="st">"comprehension"</span>):
+        d <span class="op">=</span> result[dim]
+        <span class="kw">if not</span> d[<span class="st">"ok"</span>]:
+            <span class="nb">print</span>(<span class="nb">f</span><span class="st">"{dim}: score {d['score']} — {d['recommendation']}"</span>)
+    <span class="nb">print</span>(<span class="nb">f</span><span class="st">"\nSuggested: {result['suggested_description']}"</span>)</code></pre>
+    </section>
+
+    <!-- ── Config ── -->
+    <section id="config">
+      <h2>Model and Configuration</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Model</td><td><code>claude-opus-4-7</code></td></tr>
+            <tr><td>Thinking mode</td><td>Adaptive — <code>thinking: {"type": "adaptive"}</code></td></tr>
+            <tr><td>Pass threshold</td><td>Score ≥ 4 on all three dimensions</td></tr>
+            <tr><td>Max output tokens</td><td>1 500</td></tr>
+            <tr><td>Output format</td><td>Structured JSON enforced by system prompt</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Errors ── -->
+    <section id="errors">
+      <h2>Error Handling</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Condition</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Claude returns non-JSON</td>
+              <td>Prints error to <code>stderr</code>; exits with code 1</td>
+            </tr>
+            <tr>
+              <td>API error (auth, rate limit, timeout…)</td>
+              <td>Prints error to <code>stderr</code>; exits with code 1</td>
+            </tr>
+            <tr>
+              <td>Empty <code>--description</code></td>
+              <td>Treated as missing; all three dimensions will fail with score 1 and a full rewrite is generated</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Highlight active nav item on scroll
+  const sections = document.querySelectorAll("section[id]");
+  const links    = document.querySelectorAll("nav a");
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove("active"));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add("active");
+      }
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
